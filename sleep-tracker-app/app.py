@@ -17,6 +17,13 @@ skincare_page = st.Page(
     title="Skincare",
     icon="🧴",
 )
+wellness_bot_page = st.Page(
+    "pages/4_Wellness_Bot.py",
+    title="AI Wellness Bot",
+    icon="🤖",
+)
 
-page = st.navigation([sleep_coach_page, gym_tracker_page, skincare_page])
+page = st.navigation(
+    [sleep_coach_page, gym_tracker_page, skincare_page, wellness_bot_page]
+)
 page.run()
