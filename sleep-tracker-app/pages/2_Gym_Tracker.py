@@ -61,6 +61,10 @@ def get_supabase_client():
 
 
 supabase = get_supabase_client()
+saved_confirmation = st.session_state.pop("gym_workout_saved_message", None)
+if saved_confirmation:
+    st.success(saved_confirmation, icon="✅")
+
 log_tab, dashboard_tab = st.tabs(["Log Workout", "Progress & History"])
 
 with log_tab:
@@ -153,12 +157,19 @@ with log_tab:
             )
         elif not entries:
             st.warning("Enter at least one set before saving.")
+        elif st.session_state.get("last_saved_gym_workout") == entries:
+            st.warning(
+                "These exact sets were already saved in this session, so no "
+                "duplicate was added. Change the workout date or details to "
+                "log another session."
+            )
         else:
             try:
                 supabase.table("gym_logs").insert(entries).execute()
                 session_volume = sum(row["volume"] for row in entries)
-                st.success(
-                    f"Saved {len(entries)} sets for {workout_day}. "
+                st.session_state["last_saved_gym_workout"] = entries
+                st.session_state["gym_workout_saved_message"] = (
+                    f"Workout logged: {len(entries)} sets for {workout_day}. "
                     f"Total volume: {session_volume:,.1f} "
                     f"{weight_unit} × reps."
                 )
