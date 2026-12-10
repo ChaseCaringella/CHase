@@ -32,6 +32,16 @@ To add the skincare routine tracker to an existing project, run
 a **Skincare** page where you can create morning and evening product lists,
 check off daily use, review recent history, and download a CSV backup.
 
+To enable the **AI Wellness Bot**, add an OpenAI API key to Streamlit secrets:
+
+```toml
+[openai]
+api_key = "your-openai-api-key"
+```
+
+The bot sends up to 50 recent records from each configured wellness tracker to
+OpenAI when you ask a question. It does not need another Supabase migration.
+
 ## About the sleep score
 
 The score is a transparent diary-based estimate for adults. It uses sleep
