@@ -19,7 +19,7 @@ create table public.sleep_logs (
 
 alter table public.sleep_logs enable row level security;
 
-grant select, insert on public.sleep_logs to service_role;
+grant select, insert, update, delete on public.sleep_logs to service_role;
 
 create table public.energy_checkins (
     id bigint generated always as identity primary key,
@@ -50,7 +50,7 @@ create table public.gym_logs (
 
 alter table public.gym_logs enable row level security;
 
-grant select, insert on public.gym_logs to service_role;
+grant select, insert, update, delete on public.gym_logs to service_role;
 grant usage, select on sequence public.gym_logs_id_seq to service_role;
 
 create table public.skincare_products (
@@ -89,3 +89,13 @@ grant usage, select on sequence public.skincare_logs_id_seq to service_role;
 
 create index skincare_logs_date_idx
     on public.skincare_logs (routine_date desc);
+
+create table public.app_goals (
+    goal_key text primary key,
+    goal_value numeric(10, 2) not null,
+    updated_at timestamptz not null default now()
+);
+
+alter table public.app_goals enable row level security;
+
+grant select, insert, update on public.app_goals to service_role;
