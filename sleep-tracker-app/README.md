@@ -27,6 +27,12 @@ navigation, with your six-day split, customizable exercises, set logging,
 estimated 1RM trends, personal records, recent history, and a CSV backup.
 Weights are tracked separately in lb or kg and are not converted between units.
 
+To add the skincare and haircare tracker to an existing project, run
+`supabase_migration_v5.sql` once in the SQL Editor. The app then shows a
+**Skincare & Haircare** page where you can log AM and PM steps, products,
+hygiene habits, subjective skin and hair check-ins, notes, trends, and a CSV
+backup. Ratings are for personal tracking, not medical assessments.
+
 ## About the sleep score
 
 The score is a transparent diary-based estimate for adults. It uses sleep
