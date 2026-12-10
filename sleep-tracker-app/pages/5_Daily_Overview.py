@@ -133,6 +133,11 @@ with overview_tab:
         "routine_date, routine_period, completed",
         "routine_date",
     )
+    oral_health_rows = fetch(
+        "oral_health_logs",
+        "routine_date, action",
+        "routine_date",
+    )
 
     saved_goals = fetch("app_goals", "goal_key, goal_value")
     saved_values = {
@@ -226,6 +231,24 @@ with overview_tab:
         f"{today_energy[0]['energy_level']}/100" if today_energy else "—",
         f"{len(today_energy)} check-in(s)",
     )
+
+    if oral_health_rows is None:
+        st.caption(
+            "Oral Health appears here after you run `supabase_migration_v7.sql`."
+        )
+    else:
+        today_oral_actions = {
+            row["action"]
+            for row in oral_health_rows
+            if str(row["routine_date"])[:10] == str(today)
+        }
+        with st.container(border=True):
+            st.subheader("Oral health")
+            st.metric("Habits logged today", f"{len(today_oral_actions)}/3")
+            st.caption(
+                "Morning brush · evening brush · clean between teeth. "
+                "Check in from the Oral Health page."
+            )
 
     st.divider()
     c1, c2 = st.columns(2)
