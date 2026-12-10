@@ -475,8 +475,8 @@ with tab_energy:
 with tab_dashboard:
     response = (
         supabase.table("sleep_logs")
-        .select(", ".join(column_names))
-        .order("log_date")
+        .select("id, " + ", ".join(column_names))
+        .order("log_date", desc=True)
         .execute()
     )
     records = response.data
@@ -670,3 +670,139 @@ with tab_dashboard:
                 use_container_width=True,
                 hide_index=True,
             )
+
+        with st.expander("Edit or Delete Sleep Logs"):
+            records_by_id = {record["id"]: record for record in records}
+            selected_id = st.selectbox(
+                "Choose a sleep log",
+                list(records_by_id),
+                format_func=lambda record_id: (
+                    f"{records_by_id[record_id]['log_date']} · "
+                    f"{records_by_id[record_id]['bedtime']}"
+                ),
+                key="sleep_edit_selection",
+            )
+            record = records_by_id[selected_id]
+            with st.form(f"sleep_edit_form_{selected_id}"):
+                left, right = st.columns(2)
+                edited_date = left.date_input(
+                    "Date",
+                    datetime.date.fromisoformat(str(record["log_date"])[:10]),
+                    key=f"sleep_edit_date_{selected_id}",
+                )
+                edited_bedtime = left.time_input(
+                    "Bedtime",
+                    datetime.time.fromisoformat(record["bedtime"]),
+                    format="12h",
+                    key=f"sleep_edit_bed_{selected_id}",
+                )
+                edited_waketime = left.time_input(
+                    "Wake time",
+                    datetime.time.fromisoformat(record["wake_time"]),
+                    format="12h",
+                    key=f"sleep_edit_wake_{selected_id}",
+                )
+                edited_latency = right.number_input(
+                    "Latency (mins)",
+                    0,
+                    180,
+                    int(record["latency_mins"]),
+                    key=f"sleep_edit_latency_{selected_id}",
+                )
+                edited_awake = right.number_input(
+                    "Awake after falling asleep (mins)",
+                    0,
+                    600,
+                    int(record["wake_after_sleep_mins"]),
+                    key=f"sleep_edit_awake_{selected_id}",
+                )
+                edited_restfulness = right.slider(
+                    "Restfulness",
+                    1,
+                    10,
+                    int(record["sleep_quality"]),
+                    key=f"sleep_edit_rest_{selected_id}",
+                )
+                edited_had_caffeine = st.checkbox(
+                    "Had caffeine before this sleep",
+                    value=bool(record["caffeine_consumed"]),
+                    key=f"sleep_edit_caffeine_{selected_id}",
+                )
+                cutoff_value = record.get("caffeine_cutoff") or "14:00"
+                edited_caffeine_cutoff = st.time_input(
+                    "Last caffeine time",
+                    datetime.time.fromisoformat(cutoff_value),
+                    format="12h",
+                    disabled=not edited_had_caffeine,
+                    key=f"sleep_edit_cutoff_{selected_id}",
+                )
+                edited_screen_time = st.number_input(
+                    "Screen time before bed (mins)",
+                    0,
+                    300,
+                    int(record["screen_time_mins"]),
+                    key=f"sleep_edit_screen_{selected_id}",
+                )
+                edited_stress, edited_mood = st.columns(2)
+                edited_stress = edited_stress.slider(
+                    "Evening stress",
+                    1,
+                    10,
+                    int(record["stress"]),
+                    key=f"sleep_edit_stress_{selected_id}",
+                )
+                edited_mood = edited_mood.slider(
+                    "Morning mood",
+                    1,
+                    10,
+                    int(record["morning_mood"]),
+                    key=f"sleep_edit_mood_{selected_id}",
+                )
+                save_sleep_changes = st.form_submit_button("Save changes")
+
+            if save_sleep_changes:
+                b_dt = datetime.datetime.combine(edited_date, edited_bedtime)
+                w_dt = datetime.datetime.combine(edited_date, edited_waketime)
+                if w_dt < b_dt:
+                    w_dt += datetime.timedelta(days=1)
+                time_in_bed = int((w_dt - b_dt).total_seconds() // 60)
+                if time_in_bed <= 0:
+                    st.error("Time in bed must be greater than zero.")
+                elif int(edited_latency) + int(edited_awake) > time_in_bed:
+                    st.error("Latency plus awake time cannot exceed time in bed.")
+                else:
+                    score, _ = calculate_sleep_score(
+                        time_in_bed_mins=time_in_bed,
+                        sleep_latency_mins=int(edited_latency),
+                        awake_after_sleep_mins=int(edited_awake),
+                        restfulness=int(edited_restfulness),
+                    )
+                    supabase.table("sleep_logs").update({
+                        "log_date": str(edited_date),
+                        "bedtime": edited_bedtime.strftime("%H:%M"),
+                        "wake_time": edited_waketime.strftime("%H:%M"),
+                        "latency_mins": int(edited_latency),
+                        "wake_after_sleep_mins": int(edited_awake),
+                        "sleep_quality": int(edited_restfulness),
+                        "caffeine_consumed": edited_had_caffeine,
+                        "caffeine_cutoff": (
+                            edited_caffeine_cutoff.strftime("%H:%M")
+                            if edited_had_caffeine
+                            else None
+                        ),
+                        "screen_time_mins": int(edited_screen_time),
+                        "stress": int(edited_stress),
+                        "morning_mood": int(edited_mood),
+                        "sleep_score": score,
+                        "score_version": 2,
+                    }).eq("id", selected_id).execute()
+                    st.success("Sleep log updated.")
+                    st.rerun()
+
+            if st.checkbox("Confirm sleep log deletion", key=f"sleep_delete_{selected_id}"):
+                if st.button("Delete sleep log", key=f"sleep_delete_button_{selected_id}"):
+                    supabase.table("sleep_logs").delete().eq(
+                        "id", selected_id
+                    ).execute()
+                    st.success("Sleep log deleted.")
+                    st.rerun()
