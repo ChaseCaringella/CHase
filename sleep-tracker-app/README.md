@@ -47,6 +47,13 @@ To enable saved goals and entry editing/deletion, run
 a **Daily Overview** page with goal settings, streaks, and cautious
 cross-tracker pattern notes.
 
+To add the **Oral Health** tracker to an existing project, run
+`supabase_migration_v7.sql` once in the Supabase SQL Editor. It adds one-tap
+brushing and between-teeth cleaning logs, personal in-app reminders and cues,
+and 7/30-day progress. Streamlit reminders are shown when the app is open; they
+are not push notifications and do not run while the app is closed. Oral-health
+logs are not sent to the AI Wellness Bot.
+
 ## About the sleep score
 
 The score is a transparent diary-based estimate for adults. It uses sleep

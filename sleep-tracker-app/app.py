@@ -27,6 +27,11 @@ daily_overview_page = st.Page(
     title="Daily Overview",
     icon="📊",
 )
+oral_health_page = st.Page(
+    "pages/6_Oral_Health.py",
+    title="Oral Health",
+    icon="🦷",
+)
 
 page = st.navigation(
     [
@@ -35,6 +40,7 @@ page = st.navigation(
         skincare_page,
         wellness_bot_page,
         daily_overview_page,
+        oral_health_page,
     ]
 )
 page.run()
