@@ -12,6 +12,11 @@ gym_tracker_page = st.Page(
     title="Gym Tracker",
     icon="🏋️",
 )
+skincare_page = st.Page(
+    "pages/3_Skincare.py",
+    title="Skincare",
+    icon="🧴",
+)
 
-page = st.navigation([sleep_coach_page, gym_tracker_page])
+page = st.navigation([sleep_coach_page, gym_tracker_page, skincare_page])
 page.run()

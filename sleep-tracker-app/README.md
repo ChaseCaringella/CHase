@@ -27,6 +27,11 @@ navigation, with your six-day split, customizable exercises, set logging,
 estimated 1RM trends, personal records, recent history, and a CSV backup.
 Weights are tracked separately in lb or kg and are not converted between units.
 
+To add the skincare routine tracker to an existing project, run
+`supabase_migration_v5.sql` once in the Supabase SQL Editor. The app then shows
+a **Skincare** page where you can create morning and evening product lists,
+check off daily use, review recent history, and download a CSV backup.
+
 ## About the sleep score
 
 The score is a transparent diary-based estimate for adults. It uses sleep
