@@ -1,9 +1,12 @@
 import datetime
+import time
 from zoneinfo import ZoneInfo
 
 
 DISPLAY_TIMEZONE = ZoneInfo("America/Los_Angeles")
 MISSING_TABLE_CODES = {"42P01", "PGRST205"}
+DAILY_SCORE_CACHE_KEY = "daily_dive_score_cache"
+DAILY_SCORE_CACHE_SECONDS = 20
 TIER_THRESHOLDS = (
     (100, "One in a Krillion"),
     (85, "Deep Cut"),
@@ -264,7 +267,27 @@ def render_daily_score(supabase, date=None):
     """Show the app-wide score and tier in Streamlit's sidebar."""
     import streamlit as st
 
-    categories = build_daily_categories(supabase, date)
+    if date is None:
+        date = datetime.datetime.now(DISPLAY_TIMEZONE).date()
+    with st.sidebar:
+        refresh_score = st.button("↻ Refresh dive score", key="refresh_dive_score")
+    cached_score = st.session_state.get(DAILY_SCORE_CACHE_KEY)
+    if refresh_score:
+        cached_score = None
+    if (
+        cached_score
+        and cached_score["date"] == date.isoformat()
+        and time.monotonic() - cached_score["cached_at"]
+        < DAILY_SCORE_CACHE_SECONDS
+    ):
+        categories = cached_score["categories"]
+    else:
+        categories = build_daily_categories(supabase, date)
+        st.session_state[DAILY_SCORE_CACHE_KEY] = {
+            "date": date.isoformat(),
+            "cached_at": time.monotonic(),
+            "categories": categories,
+        }
     points = calculate_daily_points(categories)
     score = round(points / len(DAILY_PROMPTS))
     with st.sidebar:
@@ -286,5 +309,6 @@ def render_daily_score(supabase, date=None):
             st.caption(f"{mark} {prompt} · {completion}%")
         st.caption(
             f"Seven daily habit check-ins · 10 m per point. "
-            "This is consistency, not a health or potential rating."
+            "This is consistency, not a health or potential rating. "
+            "Refreshes every 20 seconds."
         )
