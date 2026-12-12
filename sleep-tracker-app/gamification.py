@@ -1,13 +1,10 @@
 import datetime
-import time
-from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 
 
 DISPLAY_TIMEZONE = ZoneInfo("America/Los_Angeles")
 MISSING_TABLE_CODES = {"42P01", "PGRST205"}
 DAILY_SCORE_CACHE_KEY = "daily_dive_score_cache"
-DAILY_SCORE_CACHE_SECONDS = 20
 TIER_THRESHOLDS = (
     (100, "One in a Krillion"),
     (85, "Deep Cut"),
@@ -164,12 +161,10 @@ def build_daily_categories(supabase, date=None):
             date,
         ),
     }
-    with ThreadPoolExecutor(max_workers=len(reads)) as executor:
-        futures = {
-            name: executor.submit(_read, supabase, *query_args)
-            for name, query_args in reads.items()
-        }
-        results = {name: future.result() for name, future in futures.items()}
+    results = {
+        name: _read(supabase, *query_args)
+        for name, query_args in reads.items()
+    }
 
     saved_goals = results["goals"]
     goals = {
@@ -264,36 +259,51 @@ def build_daily_categories(supabase, date=None):
 def render_daily_score(supabase, date=None):
     """Show the app-wide score and tier in Streamlit's sidebar."""
     import streamlit as st
+    from postgrest.exceptions import APIError
 
     if date is None:
         date = datetime.datetime.now(DISPLAY_TIMEZONE).date()
     with st.sidebar:
-        refresh_score = st.button("↻ Refresh dive score", key="refresh_dive_score")
+        st.divider()
+        st.subheader("🌊 Daily Dive")
+        refresh_score = st.button(
+            "🌊 Start / refresh dive",
+            key="refresh_dive_score",
+            use_container_width=True,
+        )
     cached_score = st.session_state.get(DAILY_SCORE_CACHE_KEY)
-    if refresh_score:
-        cached_score = None
     if (
         cached_score
-        and cached_score["date"] == date.isoformat()
-        and time.monotonic() - cached_score["cached_at"]
-        < DAILY_SCORE_CACHE_SECONDS
+        and set(cached_score.get("categories", {})) != set(DAILY_PROMPTS)
     ):
-        categories = cached_score["categories"]
-    else:
-        categories = build_daily_categories(supabase, date)
-        st.session_state[DAILY_SCORE_CACHE_KEY] = {
-            "date": date.isoformat(),
-            "cached_at": time.monotonic(),
-            "categories": categories,
-        }
+        cached_score = None
+        st.session_state.pop(DAILY_SCORE_CACHE_KEY, None)
+    if refresh_score:
+        try:
+            with st.spinner("Checking today's tracker entries..."):
+                categories = build_daily_categories(supabase, date)
+        except APIError as exc:
+            st.sidebar.error(f"Could not refresh the dive score: {exc}")
+            categories = None
+        else:
+            cached_score = {
+                "date": date.isoformat(),
+                "categories": categories,
+            }
+            st.session_state[DAILY_SCORE_CACHE_KEY] = cached_score
+
+    if not cached_score or cached_score["date"] != date.isoformat():
+        with st.sidebar:
+            st.caption(
+                "Refresh after logging to calculate today's points. "
+                "Your trackers work independently of this score."
+            )
+        return
+
+    categories = cached_score["categories"]
     points = calculate_daily_points(categories)
     score = round(points / len(DAILY_PROMPTS))
     with st.sidebar:
-        st.divider()
-        st.subheader("🌊 Daily Dive")
-        if score is None:
-            st.caption("Start a dive by logging a daily tracker.")
-            return
         st.metric("Dive points", f"{points}/700")
         st.caption(f"Depth: {points * 10:,} / 7,000 m")
         st.progress(points / 700)
@@ -308,5 +318,5 @@ def render_daily_score(supabase, date=None):
         st.caption(
             f"Seven daily habit check-ins · 10 m per point. "
             "This is consistency, not a health or potential rating. "
-            "Refreshes every 20 seconds."
+            "Refresh after logging to update."
         )
