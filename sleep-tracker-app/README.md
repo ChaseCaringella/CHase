@@ -54,6 +54,11 @@ and 7/30-day progress. Streamlit reminders are shown when the app is open; they
 are not push notifications and do not run while the app is closed. Oral-health
 logs are not sent to the AI Wellness Bot.
 
+To enable workout draft autosave, run `supabase_migration_v8.sql` once in the
+Supabase SQL Editor. The Gym Tracker then saves changes to the current workout
+as a draft and restores it if the app session is interrupted. Use **Save
+workout** to add the draft to workout history.
+
 ## About the sleep score
 
 The score is a transparent diary-based estimate for adults. It uses sleep

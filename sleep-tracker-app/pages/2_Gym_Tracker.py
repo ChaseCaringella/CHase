@@ -11,6 +11,10 @@ from supabase import create_client
 from workout_tracker import SPLIT, calculate_set_metrics
 
 
+def mark_workout_draft_dirty():
+    st.session_state["gym_draft_dirty"] = True
+
+
 ALL_EXERCISES = sorted(
     {exercise for exercises in SPLIT.values() for exercise in exercises}
 )
@@ -61,13 +65,86 @@ def get_supabase_client():
 
 
 supabase = get_supabase_client()
+
+if not st.session_state.get("gym_draft_loaded", False):
+    try:
+        saved_drafts = (
+            supabase.table("gym_workout_drafts")
+            .select("draft_data, updated_at")
+            .eq("id", 1)
+            .limit(1)
+            .execute()
+            .data
+        )
+        if saved_drafts:
+            saved_draft = saved_drafts[0]
+            draft_data = saved_draft["draft_data"]
+            st.session_state["workout_day"] = draft_data["workout_day"]
+            st.session_state["workout_date"] = datetime.date.fromisoformat(
+                draft_data["workout_date"]
+            )
+            st.session_state["weight_unit"] = draft_data["weight_unit"]
+            for exercise_key, exercise_data in draft_data["exercises"].items():
+                replacement_key = f"replacement_{exercise_key}"
+                custom_key = f"custom_exercise_{exercise_key}"
+                sets_key = f"sets_{exercise_key}"
+                st.session_state[replacement_key] = exercise_data["replacement"]
+                st.session_state[custom_key] = exercise_data["custom_exercise"]
+                st.session_state[sets_key] = exercise_data["set_count"]
+                for set_number, set_data in enumerate(exercise_data["sets"], 1):
+                    st.session_state[
+                        f"weight_{exercise_key}_{set_number}"
+                    ] = set_data["weight"]
+                    st.session_state[
+                        f"reps_{exercise_key}_{set_number}"
+                    ] = set_data["reps"]
+                    st.session_state[
+                        f"rpe_{exercise_key}_{set_number}"
+                    ] = set_data["rpe"]
+            st.session_state["gym_draft_recovered"] = True
+        st.session_state["gym_draft_storage_available"] = True
+    except APIError as exc:
+        if exc.code not in {"42P01", "PGRST205"}:
+            raise
+        st.session_state["gym_draft_storage_available"] = False
+    st.session_state["gym_draft_loaded"] = True
+st.session_state.setdefault("gym_draft_dirty", False)
+
 log_tab, dashboard_tab = st.tabs(["Log Workout", "Progress & History"])
 
 with log_tab:
     st.subheader("Record a training session")
-    workout_day = st.selectbox("Workout", list(SPLIT))
-    workout_date = st.date_input("Workout date", datetime.date.today())
-    weight_unit = st.selectbox("Weight unit", ["lb", "kg"])
+    if not st.session_state["gym_draft_storage_available"]:
+        st.warning(
+            "Workout autosave is not set up yet. Run "
+            "supabase_migration_v8.sql in your Supabase SQL Editor. "
+            "You can still save workouts manually."
+        )
+    elif st.session_state.get("gym_draft_recovered", False):
+        st.caption(
+            "Recovered your unsaved workout draft. Changes save automatically."
+        )
+    else:
+        st.caption("Changes to your workout save automatically as a draft.")
+
+    workout_day = st.selectbox(
+        "Workout",
+        list(SPLIT),
+        key="workout_day",
+        on_change=mark_workout_draft_dirty,
+    )
+    workout_date = st.date_input(
+        "Workout date",
+        datetime.date.today(),
+        key="workout_date",
+        on_change=mark_workout_draft_dirty,
+    )
+    weight_unit = st.selectbox(
+        "Weight unit",
+        ["lb", "kg"],
+        key="weight_unit",
+        on_change=mark_workout_draft_dirty,
+    )
     st.caption(
         "Set count 0 skips an exercise. You can replace any split movement with "
         "another listed exercise or enter a custom name."
@@ -75,19 +152,23 @@ with log_tab:
 
     entries = []
     missing_custom_exercises = []
+    draft_exercises = {}
     for exercise_index, split_exercise in enumerate(SPLIT[workout_day]):
+        exercise_key = f"{workout_day}_{exercise_index}"
         with st.expander(split_exercise, expanded=exercise_index == 0):
             replacement = st.selectbox(
                 "Exercise",
                 EXERCISE_CHOICES,
-                key=f"replacement_{workout_day}_{exercise_index}",
+                key=f"replacement_{exercise_key}",
+                on_change=mark_workout_draft_dirty,
             )
             if replacement == "Use split exercise":
                 exercise = split_exercise
             elif replacement == "Custom exercise":
                 exercise = st.text_input(
                     "Custom exercise name",
-                    key=f"custom_exercise_{workout_day}_{exercise_index}",
+                    key=f"custom_exercise_{exercise_key}",
+                    on_change=mark_workout_draft_dirty,
                 ).strip()
             else:
                 exercise = replacement
@@ -98,10 +179,12 @@ with log_tab:
                 max_value=10,
                 value=3,
                 step=1,
-                key=f"sets_{workout_day}_{exercise_index}",
+                key=f"sets_{exercise_key}",
+                on_change=mark_workout_draft_dirty,
             )
             if not exercise and set_count:
                 missing_custom_exercises.append(split_exercise)
+            draft_sets = []
             for set_number in range(1, int(set_count) + 1):
                 st.markdown(f"**Set {set_number}**")
                 weight_col, reps_col, rpe_col = st.columns(3)
@@ -110,7 +193,8 @@ with log_tab:
                     min_value=0.1,
                     value=45.0,
                     step=2.5,
-                    key=f"weight_{workout_day}_{exercise_index}_{set_number}",
+                    key=f"weight_{exercise_key}_{set_number}",
+                    on_change=mark_workout_draft_dirty,
                 )
                 reps = reps_col.number_input(
                     "Reps",
@@ -118,7 +202,8 @@ with log_tab:
                     max_value=100,
                     value=8,
                     step=1,
-                    key=f"reps_{workout_day}_{exercise_index}_{set_number}",
+                    key=f"reps_{exercise_key}_{set_number}",
+                    on_change=mark_workout_draft_dirty,
                 )
                 rpe = rpe_col.number_input(
                     "RPE (1-10)",
@@ -126,7 +211,15 @@ with log_tab:
                     max_value=10.0,
                     value=8.0,
                     step=0.5,
-                    key=f"rpe_{workout_day}_{exercise_index}_{set_number}",
+                    key=f"rpe_{exercise_key}_{set_number}",
+                    on_change=mark_workout_draft_dirty,
+                )
+                draft_sets.append(
+                    {
+                        "weight": float(weight),
+                        "reps": int(reps),
+                        "rpe": float(rpe),
+                    }
                 )
                 volume, estimated_1rm = calculate_set_metrics(
                     float(weight), int(reps)
@@ -145,6 +238,53 @@ with log_tab:
                         "est_1rm": estimated_1rm,
                     }
                 )
+            draft_exercises[exercise_key] = {
+                "replacement": replacement,
+                "custom_exercise": (
+                    st.session_state.get(f"custom_exercise_{exercise_key}", "")
+                    if replacement == "Custom exercise"
+                    else ""
+                ),
+                "set_count": int(set_count),
+                "sets": draft_sets,
+            }
+
+    if (
+        st.session_state["gym_draft_storage_available"]
+        and st.session_state["gym_draft_dirty"]
+    ):
+        draft_data = {
+            "workout_day": workout_day,
+            "workout_date": str(workout_date),
+            "weight_unit": weight_unit,
+            "exercises": draft_exercises,
+        }
+        try:
+            (
+                supabase.table("gym_workout_drafts")
+                .upsert(
+                    {
+                        "id": 1,
+                        "draft_data": draft_data,
+                        "updated_at": datetime.datetime.now(
+                            datetime.timezone.utc
+                        ).isoformat(),
+                    },
+                    on_conflict="id",
+                )
+                .execute()
+            )
+            st.session_state["gym_draft_dirty"] = False
+            st.session_state["gym_draft_recovered"] = False
+        except APIError as exc:
+            if exc.code not in {"42P01", "PGRST205"}:
+                raise
+            st.session_state["gym_draft_storage_available"] = False
+            st.error(
+                "Could not autosave this workout. Run "
+                "supabase_migration_v8.sql in your Supabase SQL Editor; "
+                "your current entries are still available in this session."
+            )
 
     if st.button("Save workout", type="primary", use_container_width=True):
         if missing_custom_exercises:
@@ -156,6 +296,11 @@ with log_tab:
         else:
             try:
                 supabase.table("gym_logs").insert(entries).execute()
+                if st.session_state["gym_draft_storage_available"]:
+                    supabase.table("gym_workout_drafts").delete().eq(
+                        "id", 1
+                    ).execute()
+                    st.session_state["gym_draft_recovered"] = False
                 session_volume = sum(row["volume"] for row in entries)
                 st.success(
                     f"Saved {len(entries)} sets for {workout_day}. "
