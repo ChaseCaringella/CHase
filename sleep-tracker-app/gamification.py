@@ -257,66 +257,62 @@ def build_daily_categories(supabase, date=None):
 
 
 def render_daily_score(supabase, date=None):
-    """Show the app-wide score and tier in Streamlit's sidebar."""
+    """Show the app-wide score and tier above the page content."""
     import streamlit as st
     from postgrest.exceptions import APIError
 
     if date is None:
         date = datetime.datetime.now(DISPLAY_TIMEZONE).date()
-    with st.sidebar:
-        st.divider()
+    with st.container(border=True):
         st.subheader("🌊 Daily Dive")
         refresh_score = st.button(
             "🌊 Start / refresh dive",
             key="refresh_dive_score",
-            use_container_width=True,
+            width="stretch",
         )
-    cached_score = st.session_state.get(DAILY_SCORE_CACHE_KEY)
-    if (
-        cached_score
-        and set(cached_score.get("categories", {})) != set(DAILY_PROMPTS)
-    ):
-        cached_score = None
-        st.session_state.pop(DAILY_SCORE_CACHE_KEY, None)
-    if refresh_score:
-        try:
-            with st.spinner("Checking today's tracker entries..."):
-                categories = build_daily_categories(supabase, date)
-        except APIError as exc:
-            st.sidebar.error(f"Could not refresh the dive score: {exc}")
-            categories = None
-        else:
-            cached_score = {
-                "date": date.isoformat(),
-                "categories": categories,
-            }
-            st.session_state[DAILY_SCORE_CACHE_KEY] = cached_score
+        cached_score = st.session_state.get(DAILY_SCORE_CACHE_KEY)
+        if (
+            cached_score
+            and set(cached_score.get("categories", {})) != set(DAILY_PROMPTS)
+        ):
+            cached_score = None
+            st.session_state.pop(DAILY_SCORE_CACHE_KEY, None)
+        if refresh_score:
+            try:
+                with st.spinner("Checking today's tracker entries..."):
+                    categories = build_daily_categories(supabase, date)
+            except APIError as exc:
+                st.error(f"Could not refresh the dive score: {exc}")
+                cached_score = None
+            else:
+                cached_score = {
+                    "date": date.isoformat(),
+                    "categories": categories,
+                }
+                st.session_state[DAILY_SCORE_CACHE_KEY] = cached_score
 
-    if not cached_score or cached_score["date"] != date.isoformat():
-        with st.sidebar:
+        if not cached_score or cached_score["date"] != date.isoformat():
             st.caption(
                 "Refresh after logging to calculate today's points. "
                 "Your trackers work independently of this score."
             )
-        return
-
-    categories = cached_score["categories"]
-    points = calculate_daily_points(categories)
-    score = round(points / len(DAILY_PROMPTS))
-    with st.sidebar:
-        st.metric("Dive points", f"{points}/700")
-        st.caption(f"Depth: {points * 10:,} / 7,000 m")
-        st.progress(points / 700)
-        tier = get_tier(score)
-        st.markdown(
-            f"**{TIER_ICONS[tier]} {tier} · {score}%**"
-        )
-        for prompt, (done, total) in categories.items():
-            completion = round(done / total * 100) if total else 0
-            mark = "✅" if completion == 100 else "⬜"
-            st.caption(f"{mark} {prompt} · {completion}%")
-        st.caption(
-            f"Seven daily habit check-ins · 10 m per point. "
-            "This is consistency, not a health or potential rating. "
-            "Refresh after logging to update."
-        )
+        else:
+            categories = cached_score["categories"]
+            points = calculate_daily_points(categories)
+            score = round(points / len(DAILY_PROMPTS))
+            points_col, depth_col, tier_col = st.columns(3)
+            points_col.metric("Dive points", f"{points}/700")
+            depth_col.metric("Depth", f"{points * 10:,} / 7,000 m")
+            tier = get_tier(score)
+            tier_col.metric("Tier", f"{TIER_ICONS[tier]} {tier}", f"{score}%")
+            st.progress(points / 700)
+            with st.expander("Today's seven checkpoints"):
+                for prompt, (done, total) in categories.items():
+                    completion = round(done / total * 100) if total else 0
+                    mark = "✅" if completion == 100 else "⬜"
+                    st.markdown(f"- {mark} {prompt} · {completion}%")
+            st.caption(
+                "Seven daily habit check-ins · 10 m per point. "
+                "This is consistency, not a health or potential rating. "
+                "Refresh after logging to update."
+            )

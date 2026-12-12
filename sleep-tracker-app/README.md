@@ -78,13 +78,13 @@ Supabase SQL Editor. It starts with Push A, Pull A, Leg A, Push B, Pull B,
 Leg B, and Rest, and lets you change any day. The planner shows logged and
 remaining items for your trackers and goals for each day of the selected week.
 
-The app's **Daily Dive** shows seven habit checkpoints in the sidebar. Each
-checkpoint is worth up to 100 points, and each point moves the diver 10 m,
-for a perfect 700-point, 7,000 m dive. Tier milestones use the thresholds
-Plankton (10%), Too Clever (15%), Schooler (30%), Rare (60%), Deep Cut (85%),
-and One in a Krillion (100%). This is a consistency score, not a medical
-assessment or a measure of health potential; it does not rank health answers
-by rarity.
+The app's **Daily Dive** appears above each page and shows seven habit
+checkpoints. Each checkpoint is worth up to 100 points, and each point moves
+the diver 10 m, for a perfect 700-point, 7,000 m dive. Tier milestones use
+the thresholds Plankton (10%), Too Clever (15%), Schooler (30%), Rare (60%),
+Deep Cut (85%), and One in a Krillion (100%). This is a consistency score,
+not a medical assessment or a measure of health potential; it does not rank
+health answers by rarity.
 
 The ocean-dark interface is configured in `.streamlit/config.toml`. The Daily
 Dive and theme use existing data and do not require another Supabase migration.
