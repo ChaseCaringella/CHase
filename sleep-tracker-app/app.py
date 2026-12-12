@@ -18,57 +18,57 @@ home_page = st.Page(
 sleep_coach_page = st.Page(
     "pages/1_Sleep_Coach.py",
     title="Sleep Coach",
-    icon="🌙",
+    icon="🐚",
 )
 gym_tracker_page = st.Page(
     "pages/2_Gym_Tracker.py",
     title="Gym Tracker",
-    icon="🏋️",
+    icon="🐙",
 )
 skincare_page = st.Page(
     "pages/3_Skincare.py",
     title="Skincare",
-    icon="🧴",
+    icon="🪸",
 )
 wellness_bot_page = st.Page(
     "pages/4_Wellness_Bot.py",
     title="AI Wellness Bot",
-    icon="🤖",
+    icon="🐬",
 )
 daily_overview_page = st.Page(
     "pages/5_Daily_Overview.py",
     title="Daily Overview",
-    icon="📊",
+    icon="🐠",
 )
 steps_page = st.Page(
     "pages/7_Steps.py",
     title="Steps",
-    icon="👟",
+    icon="🐢",
 )
 supplements_page = st.Page(
     "pages/8_Supplements.py",
     title="Supplements",
-    icon="💊",
+    icon="🫧",
 )
 nutrition_page = st.Page(
     "pages/9_Nutrition.py",
     title="Nutrition",
-    icon="🥗",
+    icon="🐟",
 )
 goals_page = st.Page(
     "pages/10_Goals.py",
     title="Goals",
-    icon="🎯",
+    icon="🐡",
 )
 weekly_planner_page = st.Page(
     "pages/11_Weekly_Planner.py",
     title="Weekly Planner",
-    icon="🗓️",
+    icon="🦀",
 )
 oral_health_page = st.Page(
     "pages/6_Oral_Health.py",
     title="Dental Health",
-    icon="🦷",
+    icon="🦈",
 )
 
 page = st.navigation(
