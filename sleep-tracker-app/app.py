@@ -47,9 +47,14 @@ goals_page = st.Page(
     title="Goals",
     icon="🎯",
 )
+weekly_planner_page = st.Page(
+    "pages/11_Weekly_Planner.py",
+    title="Weekly Planner",
+    icon="🗓️",
+)
 oral_health_page = st.Page(
     "pages/6_Oral_Health.py",
-    title="Oral Health",
+    title="Dental Health",
     icon="🦷",
 )
 
@@ -64,6 +69,7 @@ page = st.navigation(
         supplements_page,
         nutrition_page,
         goals_page,
+        weekly_planner_page,
         oral_health_page,
     ]
 )

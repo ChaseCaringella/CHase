@@ -37,8 +37,8 @@ DEFAULT_PREFERENCES = {
     "interdental_cue": "Keep supplies by your toothbrush",
 }
 
-st.set_page_config(page_title="Oral Health", page_icon="🦷", layout="centered")
-st.title("🦷 Oral Health")
+st.set_page_config(page_title="Dental Health", page_icon="🦷", layout="centered")
+st.title("🦷 Dental Health")
 st.caption(
     "Small, repeatable habits: brush twice daily for two minutes and clean "
     "between your teeth daily. Follow your dentist's personalized advice."
@@ -109,7 +109,7 @@ except APIError as exc:
     if exc.code not in MISSING_TABLE_CODES:
         raise
     st.error(
-        "Oral Health storage is not set up yet. Run "
+        "Dental Health storage is not set up yet. Run "
         "`supabase_migration_v7.sql` in the Supabase SQL Editor, then refresh."
     )
     st.stop()
@@ -278,7 +278,7 @@ with progress_tab:
     )
     st.bar_chart(daily_progress.set_index("Date"), y="Habits logged")
     st.caption(
-        "These are habit check-ins, not a measure of oral health. Consistency "
+        "These are habit check-ins, not a measure of dental health. Consistency "
         "can improve over time without needing a perfect streak."
     )
 
@@ -298,9 +298,9 @@ with progress_tab:
             hide_index=True,
         )
         st.download_button(
-            "Download oral health log CSV",
+            "Download dental health log CSV",
             data=history.to_csv(index=False),
-            file_name="oral_health_logs.csv",
+            file_name="dental_health_logs.csv",
             mime="text/csv",
         )
     else:

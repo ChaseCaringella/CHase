@@ -317,7 +317,7 @@ with overview_tab:
 
     if oral_health_rows is None:
         st.caption(
-            "Oral Health appears here after you run `supabase_migration_v7.sql`."
+            "Dental Health appears here after you run `supabase_migration_v7.sql`."
         )
     else:
         today_oral_actions = {
@@ -326,11 +326,11 @@ with overview_tab:
             if str(row["routine_date"])[:10] == str(today)
         }
         with st.container(border=True):
-            st.subheader("Oral health")
+            st.subheader("Dental health")
             st.metric("Habits logged today", f"{len(today_oral_actions)}/3")
             st.caption(
                 "Morning brush · evening brush · clean between teeth. "
-                "Check in from the Oral Health page."
+                "Check in from the Dental Health page."
             )
 
     st.divider()

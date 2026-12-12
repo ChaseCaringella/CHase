@@ -47,11 +47,11 @@ To enable saved goals and entry editing/deletion, run
 a **Daily Overview** page with goal settings, streaks, and cautious
 cross-tracker pattern notes.
 
-To add the **Oral Health** tracker to an existing project, run
+To add the **Dental Health** tracker to an existing project, run
 `supabase_migration_v7.sql` once in the Supabase SQL Editor. It adds one-tap
 brushing and between-teeth cleaning logs, personal in-app reminders and cues,
 and 7/30-day progress. Streamlit reminders are shown when the app is open; they
-are not push notifications and do not run while the app is closed. Oral-health
+are not push notifications and do not run while the app is closed. Dental-health
 logs are not sent to the AI Wellness Bot.
 
 To enable workout draft autosave, run `supabase_migration_v8.sql` once in the
@@ -72,6 +72,11 @@ them in Daily Overview. The pasted text itself is not stored.
 To add the **Goals** page, run `supabase_migration_v11.sql` once in the
 Supabase SQL Editor. Goals can have notes and an optional target date; marking
 one complete keeps it in completed history, where it can be reopened or deleted.
+
+To add the **Weekly Planner**, run `supabase_migration_v12.sql` once in the
+Supabase SQL Editor. It starts with Push A, Pull A, Leg A, Push B, Pull B,
+Leg B, and Rest, and lets you change any day. The planner shows logged and
+remaining items for your trackers and goals for each day of the selected week.
 
 ## About the sleep score
 
