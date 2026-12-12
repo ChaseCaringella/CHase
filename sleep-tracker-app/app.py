@@ -42,6 +42,11 @@ nutrition_page = st.Page(
     title="Nutrition",
     icon="🥗",
 )
+goals_page = st.Page(
+    "pages/10_Goals.py",
+    title="Goals",
+    icon="🎯",
+)
 oral_health_page = st.Page(
     "pages/6_Oral_Health.py",
     title="Oral Health",
@@ -58,6 +63,7 @@ page = st.navigation(
         steps_page,
         supplements_page,
         nutrition_page,
+        goals_page,
         oral_health_page,
     ]
 )

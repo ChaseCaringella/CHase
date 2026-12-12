@@ -69,6 +69,10 @@ you maintain a list and log doses taken each day. Nutrition parses pasted
 MyFitnessPal daily totals for calories, protein, carbs, and fat, then displays
 them in Daily Overview. The pasted text itself is not stored.
 
+To add the **Goals** page, run `supabase_migration_v11.sql` once in the
+Supabase SQL Editor. Goals can have notes and an optional target date; marking
+one complete keeps it in completed history, where it can be reopened or deleted.
+
 ## About the sleep score
 
 The score is a transparent diary-based estimate for adults. It uses sleep
