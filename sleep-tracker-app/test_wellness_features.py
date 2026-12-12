@@ -1,7 +1,7 @@
 import datetime
 import unittest
 
-from wellness_features import calculate_streak, screen_time_sleep_insight
+from wellness_analytics import calculate_streak, screen_time_sleep_insight
 
 
 class WellnessFeatureTests(unittest.TestCase):

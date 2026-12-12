@@ -9,7 +9,7 @@ from streamlit.errors import StreamlitSecretNotFoundError
 from supabase import create_client
 
 from gamification import render_daily_score
-from wellness_features import calculate_streak, screen_time_sleep_insight
+from wellness_analytics import calculate_streak, screen_time_sleep_insight
 
 
 st.set_page_config(page_title="Daily Overview", page_icon="📊", layout="wide")
