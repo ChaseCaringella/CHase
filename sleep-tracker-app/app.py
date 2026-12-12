@@ -1,4 +1,12 @@
+import sys
+from pathlib import Path
+
 import streamlit as st
+
+
+APP_DIRECTORY = str(Path(__file__).resolve().parent)
+if APP_DIRECTORY not in sys.path:
+    sys.path.insert(0, APP_DIRECTORY)
 
 
 sleep_coach_page = st.Page(
