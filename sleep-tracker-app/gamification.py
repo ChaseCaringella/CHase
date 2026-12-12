@@ -82,11 +82,41 @@ def get_depth_colors(score):
 
 
 def get_streak_treasure(streaks):
-    """Return the strongest tracker streak eligible for the seven-day badge."""
+    """Return the strongest tracker with a seven-day streak."""
     if not streaks:
         return None
     tracker, days = max(streaks.items(), key=lambda item: item[1])
     return tracker if days >= 7 else None
+
+
+def get_or_unlock_streak_treasure(supabase, streaks):
+    """Persist the seven-day badge once and return it across future sessions."""
+    from postgrest.exceptions import APIError
+
+    tracker = get_streak_treasure(streaks)
+    if tracker:
+        try:
+            supabase.table("streak_achievements").upsert(
+                {
+                    "achievement_key": "rare_treasure_7_day_streak",
+                    "source_tracker": tracker,
+                    "streak_days": int(streaks[tracker]),
+                },
+                on_conflict="achievement_key",
+                ignore_duplicates=True,
+            ).execute()
+        except APIError as exc:
+            if exc.code in MISSING_TABLE_CODES:
+                return None, False
+            raise
+
+    rows = _read(
+        supabase,
+        "streak_achievements",
+        "achievement_key, source_tracker, streak_days, unlocked_at",
+        filters=(("achievement_key", "rare_treasure_7_day_streak"),),
+    )
+    return (rows[0] if rows else None), rows is not None
 
 
 def _read(supabase, table, columns, date_column=None, date=None, filters=()):
