@@ -72,19 +72,27 @@ oral_health_page = st.Page(
 )
 
 page = st.navigation(
-    [
-        home_page,
-        sleep_coach_page,
-        gym_tracker_page,
-        skincare_page,
-        wellness_bot_page,
-        daily_overview_page,
-        steps_page,
-        supplements_page,
-        nutrition_page,
-        goals_page,
-        weekly_planner_page,
-        oral_health_page,
-    ]
+    {
+        "Overview": [
+            home_page,
+            daily_overview_page,
+        ],
+        "Plan": [
+            weekly_planner_page,
+            goals_page,
+        ],
+        "Trackers": [
+            sleep_coach_page,
+            gym_tracker_page,
+            steps_page,
+            nutrition_page,
+            supplements_page,
+            skincare_page,
+            oral_health_page,
+        ],
+        "Insights": [
+            wellness_bot_page,
+        ],
+    }
 )
 page.run()

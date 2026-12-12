@@ -8,8 +8,14 @@ from postgrest.exceptions import APIError
 from streamlit.errors import StreamlitSecretNotFoundError
 from supabase import create_client
 
-from gamification import get_streak_treasure, render_daily_score
-from wellness_analytics import calculate_streak, screen_time_sleep_insight
+from backup_export import create_full_backup
+from gamification import get_or_unlock_streak_treasure, render_daily_score
+from wellness_analytics import (
+    build_weekly_review,
+    calculate_longest_streak,
+    calculate_streak,
+    screen_time_sleep_insight,
+)
 
 
 st.set_page_config(page_title="Daily Overview", page_icon="📊", layout="wide")
@@ -170,6 +176,16 @@ with overview_tab:
     gym_goal = int(saved_values.get("gym_days_week", 4))
     skincare_goal = int(saved_values.get("skincare_products", 2))
     steps_goal = int(saved_values.get("steps_per_day", 10000))
+    weekly_review = build_weekly_review(
+        sleep_rows,
+        gym_rows,
+        step_rows,
+        nutrition_rows,
+        skincare_rows,
+        today,
+        steps_goal,
+        skincare_goal,
+    )
 
     latest_sleep = (sleep_rows or [])[0] if sleep_rows else None
     if latest_sleep:
@@ -286,6 +302,61 @@ with overview_tab:
     if step_rows is None:
         st.caption("Steps appears here after you run `supabase_migration_v9.sql`.")
 
+    with st.expander("Last 7 days", expanded=False):
+        st.caption(
+            f"{weekly_review['start_date']} through {today} · "
+            "Counts reflect entries you logged."
+        )
+        weekly_columns = st.columns(5)
+        weekly_columns[0].metric(
+            "Sleep nights",
+            f"{weekly_review['sleep_days']}/7",
+        )
+        if weekly_review["average_sleep_score"] is not None:
+            weekly_columns[0].caption(
+                f"Average score {weekly_review['average_sleep_score']:g}"
+            )
+        weekly_columns[1].metric(
+            "Workout days",
+            (
+                f"{weekly_review['gym_days']}/7"
+                if weekly_review["gym_days"] is not None
+                else "Not set up"
+            ),
+        )
+        weekly_columns[2].metric(
+            "Step-goal days",
+            (
+                f"{weekly_review['step_goal_days']}/7"
+                if weekly_review["step_goal_days"] is not None
+                else (
+                    "Goal off"
+                    if step_rows is not None and steps_goal == 0
+                    else "Not set up"
+                )
+            ),
+        )
+        weekly_columns[3].metric(
+            "Nutrition days",
+            (
+                f"{weekly_review['nutrition_days']}/7"
+                if weekly_review["nutrition_days"] is not None
+                else "Not set up"
+            ),
+        )
+        weekly_columns[4].metric(
+            "Skincare-goal days",
+            (
+                f"{weekly_review['skincare_goal_days']}/7"
+                if weekly_review["skincare_goal_days"] is not None
+                else (
+                    "Goal off"
+                    if skincare_rows is not None and skincare_goal == 0
+                    else "Not set up"
+                )
+            ),
+        )
+
     st.divider()
     st.subheader("Nutrition")
     if nutrition_rows is None:
@@ -367,16 +438,29 @@ with overview_tab:
             "Skincare goal streak",
             f"{skincare_streak} days",
         )
-        treasure_tracker = get_streak_treasure(
+        treasure, achievements_enabled = get_or_unlock_streak_treasure(
+            supabase,
             {
-                "Sleep logging": sleep_streak,
-                "Gym workout": gym_streak,
-                "Skincare goal": skincare_streak,
-            }
+                "Sleep logging": calculate_longest_streak(sleep_dates),
+                "Gym workout": calculate_longest_streak(gym_dates),
+                "Skincare goal": calculate_longest_streak(
+                    skincare_streak_dates
+                ),
+            },
         )
-        if treasure_tracker:
+        if treasure:
             st.success(
-                f"🏴‍☠️ Rare Treasure unlocked · 7-day {treasure_tracker.lower()} streak!"
+                "🏴‍☠️ Rare Treasure unlocked · "
+                f"{treasure['streak_days']}-day "
+                f"{treasure['source_tracker'].lower()} streak!"
+            )
+        elif not achievements_enabled:
+            st.caption(
+                "Run `supabase_migration_v13.sql` to save streak achievements."
+            )
+        else:
+            st.caption(
+                "Reach a seven-day sleep, gym, or skincare streak to unlock a badge."
             )
 
     with c2:
@@ -389,3 +473,46 @@ with overview_tab:
                 "Not enough balanced sleep records yet. At least three nights "
                 "below 60 screen minutes and three nights at 60+ are needed."
             )
+
+    st.divider()
+    with st.expander("Full data backup"):
+        st.warning(
+            "The archive contains your personal wellness data. Store it securely."
+        )
+        if st.button("Prepare full backup", key="prepare_full_backup"):
+            try:
+                with st.spinner("Collecting your tracker data..."):
+                    backup_data, backup_manifest = create_full_backup(supabase)
+            except APIError as exc:
+                st.error(f"Could not create the backup: {exc}")
+            else:
+                timestamp = datetime.datetime.now(
+                    datetime.timezone.utc
+                ).strftime("%Y%m%dT%H%M%SZ")
+                st.session_state["full_data_backup"] = {
+                    "data": backup_data,
+                    "manifest": backup_manifest,
+                    "filename": f"wellness_backup_{timestamp}.zip",
+                }
+
+        backup = st.session_state.get("full_data_backup")
+        if backup:
+            st.download_button(
+                "Download full backup",
+                data=backup["data"],
+                file_name=backup["filename"],
+                mime="application/zip",
+                key="download_full_backup",
+            )
+            skipped_tables = [
+                table
+                for table, status in backup["manifest"]["tables"].items()
+                if status["status"] == "not_configured"
+            ]
+            if skipped_tables:
+                st.caption(
+                    "Not configured and skipped: " + ", ".join(skipped_tables)
+                )
+            if st.button("Clear temporary backup", key="clear_full_backup"):
+                st.session_state.pop("full_data_backup", None)
+                st.rerun()

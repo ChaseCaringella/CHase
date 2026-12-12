@@ -5,6 +5,7 @@ from gamification import (
     calculate_daily_points,
     calculate_daily_score,
     get_depth_colors,
+    get_or_unlock_streak_treasure,
     get_streak_treasure,
     get_tier,
 )
@@ -48,6 +49,56 @@ class GamificationTests(unittest.TestCase):
             get_streak_treasure({"Sleep logging": 6, "Skincare goal": 7}),
             "Skincare goal",
         )
+
+    def test_rare_treasure_is_saved_and_returned_in_later_sessions(self):
+        class FakeQuery:
+            def __init__(self, rows):
+                self.rows = rows
+                self.filters = {}
+                self.pending = None
+
+            def upsert(self, row, **kwargs):
+                self.pending = row
+                return self
+
+            def select(self, columns):
+                return self
+
+            def eq(self, column, value):
+                self.filters[column] = value
+                return self
+
+            def limit(self, count):
+                return self
+
+            def execute(self):
+                if self.pending and not self.rows:
+                    self.rows.append(self.pending)
+                self.data = [
+                    row
+                    for row in self.rows
+                    if all(row.get(key) == value for key, value in self.filters.items())
+                ]
+                return self
+
+        class FakeSupabase:
+            def __init__(self):
+                self.rows = []
+
+            def table(self, name):
+                return FakeQuery(self.rows)
+
+        supabase = FakeSupabase()
+        unlocked, configured = get_or_unlock_streak_treasure(
+            supabase,
+            {"Sleep logging": 7},
+        )
+        self.assertTrue(configured)
+        self.assertEqual(unlocked["source_tracker"], "Sleep logging")
+
+        saved, configured = get_or_unlock_streak_treasure(supabase, {})
+        self.assertTrue(configured)
+        self.assertEqual(saved, unlocked)
 
     def test_krillion_tier_thresholds(self):
         cases = [

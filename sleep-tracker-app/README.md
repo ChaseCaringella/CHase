@@ -80,6 +80,15 @@ Supabase SQL Editor. It starts with Push A, Pull A, Leg A, Push B, Pull B,
 Leg B, and Rest, and lets you change any day. The planner shows logged and
 remaining items for your trackers and goals for each day of the selected week.
 
+For existing Supabase projects, run `supabase_migration_v13.sql` once to persist
+the **Rare Treasure** seven-day streak achievement across app sessions. Fresh
+projects get the table from `supabase_setup.sql`.
+Daily Overview also includes a last-seven-days activity summary and a ZIP
+backup of configured app tables. The backup contains private wellness data;
+store it securely. It includes a manifest listing optional tables that are not
+configured. The archive is download-only; restoring is manual through the
+Supabase SQL Editor or API, in foreign-key dependency order.
+
 The app's **Daily Dive** appears above each page and shows seven habit
 checkpoints. Each checkpoint is worth up to 100 points, and each point moves
 the diver 10 m, for a perfect 700-point, 7,000 m dive. Tier milestones use
@@ -93,7 +102,7 @@ Dive and theme use existing data and do not require another Supabase migration.
 The home-page waves move subtly (and stop when reduced motion is preferred),
 while the ocean background deepens with the Daily Dive score. Daily Overview
 unlocks a Rare Treasure badge when any existing sleep, gym, or skincare streak
-reaches seven consecutive days.
+reaches seven consecutive days; the badge is saved after migration v13.
 
 ## About the sleep score
 
