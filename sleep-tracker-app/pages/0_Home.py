@@ -59,34 +59,35 @@ st.markdown(
         right: 0;
         bottom: 0;
         left: 0;
-        height: 92px;
+        height: 104px;
         overflow: hidden;
-        opacity: .46;
         pointer-events: none;
     }
-    .dive-waves span {
+    .wave-layer {
         position: absolute;
-        left: -20%;
-        bottom: -82%;
-        width: 140%;
-        height: 150%;
-        border-radius: 47% 53% 0 0 / 35% 35% 0 0;
-        background: rgba(99, 221, 225, .18);
-        animation: wave-drift 14s ease-in-out infinite alternate;
+        left: 0;
+        bottom: -1px;
+        width: 200%;
+        height: 100%;
+        animation: wave-travel 18s linear infinite;
     }
-    .dive-waves span + span {
-        left: -16%;
-        bottom: -99%;
-        background: rgba(83, 202, 217, .2);
-        animation-duration: 19s;
-        animation-direction: alternate-reverse;
+    .wave-back {
+        bottom: 8px;
+        opacity: .68;
+        animation-duration: 25s;
+        animation-direction: reverse;
     }
-    @keyframes wave-drift {
-        from { transform: translateX(-3%) rotate(-2deg); }
-        to { transform: translateX(3%) rotate(2deg); }
+    .wave-front { opacity: .82; }
+    .dive-hero:hover .wave-front { animation-duration: 5s; }
+    .dive-hero:hover .wave-back { animation-duration: 7s; }
+    @keyframes wave-travel {
+        from { transform: translateX(0); }
+        to { transform: translateX(-50%); }
     }
     @media (prefers-reduced-motion: reduce) {
-        .dive-waves span { animation: none; }
+        .wave-layer,
+        .dive-hero:hover .wave-front,
+        .dive-hero:hover .wave-back { animation: none; }
     }
     .hero-kicker {
         margin: 0 0 .9rem;
@@ -193,7 +194,14 @@ st.markdown(
         Make your everyday wellness habits feel like an expedition.
         Check in, collect your points, and see how far your consistency can take you.
       </p>
-      <div class="dive-waves" aria-hidden="true"><span></span><span></span></div>
+      <div class="dive-waves" aria-hidden="true">
+        <svg class="wave-layer wave-back" viewBox="0 0 1200 104" preserveAspectRatio="none">
+          <path fill="#55c9d6" d="M0 58 C75 18 225 18 300 58 C375 98 525 98 600 58 C675 18 825 18 900 58 C975 98 1125 98 1200 58 L1200 104 L0 104 Z"/>
+        </svg>
+        <svg class="wave-layer wave-front" viewBox="0 0 1200 104" preserveAspectRatio="none">
+          <path fill="#68e0df" d="M0 50 C75 8 225 8 300 50 C375 92 525 92 600 50 C675 8 825 8 900 50 C975 92 1125 92 1200 50 L1200 104 L0 104 Z"/>
+        </svg>
+      </div>
     </section>
     """,
     unsafe_allow_html=True,
