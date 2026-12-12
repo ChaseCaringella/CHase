@@ -52,6 +52,42 @@ st.markdown(
                     inset 0 0 48px rgba(137, 236, 241, .08);
         pointer-events: none;
     }
+    .dive-hero > *:not(.dive-waves) { position: relative; z-index: 1; }
+    .dive-waves {
+        position: absolute;
+        z-index: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        height: 92px;
+        overflow: hidden;
+        opacity: .46;
+        pointer-events: none;
+    }
+    .dive-waves span {
+        position: absolute;
+        left: -20%;
+        bottom: -82%;
+        width: 140%;
+        height: 150%;
+        border-radius: 47% 53% 0 0 / 35% 35% 0 0;
+        background: rgba(99, 221, 225, .18);
+        animation: wave-drift 14s ease-in-out infinite alternate;
+    }
+    .dive-waves span + span {
+        left: -16%;
+        bottom: -99%;
+        background: rgba(83, 202, 217, .2);
+        animation-duration: 19s;
+        animation-direction: alternate-reverse;
+    }
+    @keyframes wave-drift {
+        from { transform: translateX(-3%) rotate(-2deg); }
+        to { transform: translateX(3%) rotate(2deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .dive-waves span { animation: none; }
+    }
     .hero-kicker {
         margin: 0 0 .9rem;
         color: #8be4e6;
@@ -157,6 +193,7 @@ st.markdown(
         Make your everyday wellness habits feel like an expedition.
         Check in, collect your points, and see how far your consistency can take you.
       </p>
+      <div class="dive-waves" aria-hidden="true"><span></span><span></span></div>
     </section>
     """,
     unsafe_allow_html=True,

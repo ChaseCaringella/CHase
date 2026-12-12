@@ -4,6 +4,8 @@ from gamification import (
     DAILY_PROMPTS,
     calculate_daily_points,
     calculate_daily_score,
+    get_depth_colors,
+    get_streak_treasure,
     get_tier,
 )
 
@@ -31,6 +33,21 @@ class GamificationTests(unittest.TestCase):
 
     def test_partial_checkpoint_awards_proportional_points(self):
         self.assertEqual(calculate_daily_points({"Supplements": (1, 2)}), 50)
+
+    def test_ocean_colors_darken_with_dive_score_and_clamp(self):
+        surface = get_depth_colors(0)
+        deeper = get_depth_colors(100)
+        self.assertEqual(surface, ("#0b2a40", "#061522"))
+        self.assertEqual(deeper, ("#020914", "#010610"))
+        self.assertEqual(get_depth_colors(150), deeper)
+        self.assertEqual(get_depth_colors(-10), surface)
+
+    def test_rare_treasure_requires_a_seven_day_tracker_streak(self):
+        self.assertIsNone(get_streak_treasure({"Sleep logging": 6}))
+        self.assertEqual(
+            get_streak_treasure({"Sleep logging": 6, "Skincare goal": 7}),
+            "Skincare goal",
+        )
 
     def test_krillion_tier_thresholds(self):
         cases = [

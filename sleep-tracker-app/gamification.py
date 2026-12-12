@@ -67,6 +67,28 @@ def get_tier(score):
     return "Getting started"
 
 
+def get_depth_colors(score):
+    """Interpolate the ocean background from surface to deep-sea blue."""
+    progress = max(0, min(100, int(score or 0))) / 100
+    surface = ((11, 42, 64), (6, 21, 34))
+    deep = ((2, 9, 20), (1, 6, 16))
+    return tuple(
+        "#" + "".join(
+            f"{round(start + (end - start) * progress):02x}"
+            for start, end in zip(surface_color, deep_color)
+        )
+        for surface_color, deep_color in zip(surface, deep)
+    )
+
+
+def get_streak_treasure(streaks):
+    """Return the strongest tracker streak eligible for the seven-day badge."""
+    if not streaks:
+        return None
+    tracker, days = max(streaks.items(), key=lambda item: item[1])
+    return tracker if days >= 7 else None
+
+
 def _read(supabase, table, columns, date_column=None, date=None, filters=()):
     from postgrest.exceptions import APIError
 
@@ -290,6 +312,24 @@ def render_daily_score(supabase, date=None):
                     "categories": categories,
                 }
                 st.session_state[DAILY_SCORE_CACHE_KEY] = cached_score
+
+        score = 0
+        if cached_score and cached_score["date"] == date.isoformat():
+            score = round(calculate_daily_points(cached_score["categories"]) / 7)
+        top_color, bottom_color = get_depth_colors(score)
+        st.markdown(
+            f"""
+            <style>
+            .stApp {{
+                background:
+                    radial-gradient(ellipse at 82% 4%, rgba(19, 108, 139, .18), transparent 34%),
+                    linear-gradient(180deg, {top_color} 0%, {bottom_color} 100%) !important;
+                transition: background 1s ease;
+            }}
+            </style>
+            """,
+            unsafe_allow_html=True,
+        )
 
         if not cached_score or cached_score["date"] != date.isoformat():
             st.caption(

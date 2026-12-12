@@ -8,7 +8,7 @@ from postgrest.exceptions import APIError
 from streamlit.errors import StreamlitSecretNotFoundError
 from supabase import create_client
 
-from gamification import render_daily_score
+from gamification import get_streak_treasure, render_daily_score
 from wellness_analytics import calculate_streak, screen_time_sleep_insight
 
 
@@ -341,13 +341,15 @@ with overview_tab:
         st.subheader("Streaks")
         sleep_dates = [row["log_date"] for row in (sleep_rows or [])]
         gym_dates = [row["workout_date"] for row in (gym_rows or [])]
+        sleep_streak = calculate_streak(sleep_dates, today)
+        gym_streak = calculate_streak(gym_dates, today)
         st.metric(
             "Sleep logging streak",
-            f"{calculate_streak(sleep_dates, today)} days",
+            f"{sleep_streak} days",
         )
         st.metric(
             "Gym workout streak",
-            f"{calculate_streak(gym_dates, today)} days",
+            f"{gym_streak} days",
         )
         skincare_by_date = {}
         for row in (skincare_rows or []):
@@ -360,10 +362,22 @@ with overview_tab:
             for date, count in skincare_by_date.items()
             if skincare_goal > 0 and count >= skincare_goal
         ]
+        skincare_streak = calculate_streak(skincare_streak_dates, today)
         st.metric(
             "Skincare goal streak",
-            f"{calculate_streak(skincare_streak_dates, today)} days",
+            f"{skincare_streak} days",
         )
+        treasure_tracker = get_streak_treasure(
+            {
+                "Sleep logging": sleep_streak,
+                "Gym workout": gym_streak,
+                "Skincare goal": skincare_streak,
+            }
+        )
+        if treasure_tracker:
+            st.success(
+                f"🏴‍☠️ Rare Treasure unlocked · 7-day {treasure_tracker.lower()} streak!"
+            )
 
     with c2:
         st.subheader("Pattern watch")

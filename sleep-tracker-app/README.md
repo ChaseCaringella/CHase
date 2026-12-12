@@ -90,6 +90,10 @@ health answers by rarity.
 
 The ocean-dark interface is configured in `.streamlit/config.toml`. The Daily
 Dive and theme use existing data and do not require another Supabase migration.
+The home-page waves move subtly (and stop when reduced motion is preferred),
+while the ocean background deepens with the Daily Dive score. Daily Overview
+unlocks a Rare Treasure badge when any existing sleep, gym, or skincare streak
+reaches seven consecutive days.
 
 ## About the sleep score
 
