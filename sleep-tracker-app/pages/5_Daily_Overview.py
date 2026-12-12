@@ -101,6 +101,13 @@ with goal_tab:
             int(saved_values.get("skincare_products", 2)),
             1,
         )
+        steps_goal = st.number_input(
+            "Daily steps target",
+            0,
+            100000,
+            int(saved_values.get("steps_per_day", 10000)),
+            500,
+        )
         saved = st.form_submit_button("Save goals", use_container_width=True)
 
     if saved:
@@ -108,6 +115,7 @@ with goal_tab:
             {"goal_key": "sleep_hours", "goal_value": float(sleep_goal)},
             {"goal_key": "gym_days_week", "goal_value": int(gym_goal)},
             {"goal_key": "skincare_products", "goal_value": int(skincare_goal)},
+            {"goal_key": "steps_per_day", "goal_value": int(steps_goal)},
         ]
         try:
             supabase.table("app_goals").upsert(goal_rows, on_conflict="goal_key").execute()
@@ -133,6 +141,17 @@ with overview_tab:
         "routine_date, routine_period, completed",
         "routine_date",
     )
+    step_rows = fetch("step_logs", "log_date, step_count", "log_date")
+    supplement_rows = fetch(
+        "supplement_logs",
+        "log_date, supplement_name, taken",
+        "log_date",
+    )
+    nutrition_rows = fetch(
+        "nutrition_logs",
+        "log_date, calories, protein_g, carbs_g, fat_g",
+        "log_date",
+    )
     oral_health_rows = fetch(
         "oral_health_logs",
         "routine_date, action",
@@ -148,6 +167,7 @@ with overview_tab:
     sleep_goal = saved_values.get("sleep_hours", 8.0)
     gym_goal = int(saved_values.get("gym_days_week", 4))
     skincare_goal = int(saved_values.get("skincare_products", 2))
+    steps_goal = int(saved_values.get("steps_per_day", 10000))
 
     latest_sleep = (sleep_rows or [])[0] if sleep_rows else None
     if latest_sleep:
@@ -170,8 +190,27 @@ with overview_tab:
         if skincare_rows
         else []
     )
+    today_steps = (
+        [
+            row
+            for row in (step_rows or [])
+            if str(row["log_date"])[:10] == str(today)
+        ]
+        if step_rows
+        else []
+    )
+    today_supplements = [
+        row
+        for row in (supplement_rows or [])
+        if str(row["log_date"])[:10] == str(today)
+    ]
+    today_nutrition = [
+        row
+        for row in (nutrition_rows or [])
+        if str(row["log_date"])[:10] == str(today)
+    ]
 
-    m1, m2, m3, m4 = st.columns(4)
+    m1, m2, m3, m4, m5 = st.columns(5)
     sleep_duration = 0.0
     if today_sleep:
         row = today_sleep[-1]
@@ -231,6 +270,50 @@ with overview_tab:
         f"{today_energy[0]['energy_level']}/100" if today_energy else "—",
         f"{len(today_energy)} check-in(s)",
     )
+    if step_rows is None:
+        m5.metric("Steps", "Not set up")
+    elif today_steps:
+        step_count = int(today_steps[0]["step_count"])
+        m5.metric(
+            "Steps",
+            f"{step_count:,}",
+            f"{step_count - steps_goal:+,} vs {steps_goal:,} goal",
+        )
+    else:
+        m5.metric("Steps", "Not logged", f"Goal: {steps_goal:,}")
+    if step_rows is None:
+        st.caption("Steps appears here after you run `supabase_migration_v9.sql`.")
+
+    st.divider()
+    st.subheader("Nutrition")
+    if nutrition_rows is None:
+        st.caption(
+            "Nutrition appears here after you run `supabase_migration_v10.sql`."
+        )
+    elif today_nutrition:
+        nutrition = today_nutrition[0]
+        n1, n2, n3, n4 = st.columns(4)
+        n1.metric("Calories", f"{float(nutrition['calories']):,.0f} kcal")
+        n2.metric("Protein", f"{float(nutrition['protein_g']):g} g")
+        n3.metric("Carbs", f"{float(nutrition['carbs_g']):g} g")
+        n4.metric("Fat", f"{float(nutrition['fat_g']):g} g")
+    else:
+        st.info("No nutrition summary saved for today yet.")
+
+    if supplement_rows is None:
+        st.caption(
+            "Supplements appear here after you run `supabase_migration_v10.sql`."
+        )
+    elif today_supplements:
+        taken_supplements = sum(
+            1 for row in today_supplements if row["taken"]
+        )
+        st.metric(
+            "Supplements taken",
+            f"{taken_supplements}/{len(today_supplements)}",
+        )
+    else:
+        st.caption("No supplement checklist saved for today yet.")
 
     if oral_health_rows is None:
         st.caption(

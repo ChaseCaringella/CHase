@@ -27,6 +27,21 @@ daily_overview_page = st.Page(
     title="Daily Overview",
     icon="📊",
 )
+steps_page = st.Page(
+    "pages/7_Steps.py",
+    title="Steps",
+    icon="👟",
+)
+supplements_page = st.Page(
+    "pages/8_Supplements.py",
+    title="Supplements",
+    icon="💊",
+)
+nutrition_page = st.Page(
+    "pages/9_Nutrition.py",
+    title="Nutrition",
+    icon="🥗",
+)
 oral_health_page = st.Page(
     "pages/6_Oral_Health.py",
     title="Oral Health",
@@ -40,6 +55,9 @@ page = st.navigation(
         skincare_page,
         wellness_bot_page,
         daily_overview_page,
+        steps_page,
+        supplements_page,
+        nutrition_page,
         oral_health_page,
     ]
 )

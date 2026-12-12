@@ -59,6 +59,16 @@ Supabase SQL Editor. The Gym Tracker then saves changes to the current workout
 as a draft and restores it if the app session is interrupted. Use **Save
 workout** to add the draft to workout history.
 
+To add the **Steps** tracker, run `supabase_migration_v9.sql` once in the
+Supabase SQL Editor. The app then adds a Steps page for daily counts and shows
+today's total against your editable step goal in Daily Overview.
+
+To add the **Supplements** and **Nutrition** pages, run
+`supabase_migration_v10.sql` once in the Supabase SQL Editor. Supplements lets
+you maintain a list and log doses taken each day. Nutrition parses pasted
+MyFitnessPal daily totals for calories, protein, carbs, and fat, then displays
+them in Daily Overview. The pasted text itself is not stored.
+
 ## About the sleep score
 
 The score is a transparent diary-based estimate for adults. It uses sleep
