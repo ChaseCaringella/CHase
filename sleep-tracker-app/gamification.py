@@ -1,5 +1,6 @@
 import datetime
 import time
+from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 
 
@@ -112,42 +113,79 @@ def build_daily_categories(supabase, date=None):
         for prompt in DAILY_PROMPTS
     }
 
-    saved_goals = _read(
-        supabase,
-        "app_goals",
-        "goal_key, goal_value",
-    )
+    reads = {
+        "goals": ("app_goals", "goal_key, goal_value"),
+        "sleep": (
+            "sleep_logs",
+            "bedtime, wake_time, latency_mins, wake_after_sleep_mins",
+            "log_date",
+            date,
+        ),
+        "schedule": (
+            "weekly_workout_schedule",
+            "day_of_week, workout_day",
+            None,
+            None,
+            (("day_of_week", date.weekday()),),
+        ),
+        "workout": ("gym_logs", "day_type", "workout_date", date),
+        "steps": ("step_logs", "step_count", "log_date", date),
+        "nutrition": ("nutrition_logs", "log_date", "log_date", date),
+        "supplements": (
+            "supplements",
+            "id",
+            None,
+            None,
+            (("active", True),),
+        ),
+        "supplement_logs": (
+            "supplement_logs",
+            "supplement_id, taken",
+            "log_date",
+            date,
+        ),
+        "products": (
+            "skincare_products",
+            "id",
+            None,
+            None,
+            (("active", True),),
+        ),
+        "skincare_logs": (
+            "skincare_logs",
+            "product_id, completed",
+            "routine_date",
+            date,
+        ),
+        "dental": (
+            "oral_health_logs",
+            "action",
+            "routine_date",
+            date,
+        ),
+    }
+    with ThreadPoolExecutor(max_workers=len(reads)) as executor:
+        futures = {
+            name: executor.submit(_read, supabase, *query_args)
+            for name, query_args in reads.items()
+        }
+        results = {name: future.result() for name, future in futures.items()}
+
+    saved_goals = results["goals"]
     goals = {
         row["goal_key"]: float(row["goal_value"])
         for row in (saved_goals or [])
     }
 
-    sleep = _read(
-        supabase,
-        "sleep_logs",
-        "bedtime, wake_time, latency_mins, wake_after_sleep_mins",
-        "log_date",
-        date,
-    )
+    sleep = results["sleep"]
     if sleep:
         categories["Sleep"] = (
             int(_sleep_met_goal(sleep[0], goals.get("sleep_hours", 8))),
             1,
         )
 
-    schedule = _read(
-        supabase,
-        "weekly_workout_schedule",
-        "day_of_week, workout_day",
-        filters=(("day_of_week", date.weekday()),),
-    )
-    workout = _read(
-        supabase,
-        "gym_logs",
-        "day_type",
-        "workout_date",
-        date,
-    )
+    schedule = results["schedule"]
+    workout = results["workout"]
     if schedule and schedule[0]["workout_day"] == "Rest":
         categories["Workout / Rest"] = (1, 1)
     elif schedule and schedule[0]["workout_day"] != "Rest":
@@ -173,41 +211,18 @@ def build_daily_categories(supabase, date=None):
             1,
         )
 
-    steps = _read(
-        supabase,
-        "step_logs",
-        "step_count",
-        "log_date",
-        date,
-    )
+    steps = results["steps"]
     step_goal = goals.get("steps_per_day", 10000)
     categories["Steps"] = (
         int(bool(steps) and int(steps[0]["step_count"]) >= step_goal),
         1,
     )
 
-    nutrition = _read(
-        supabase,
-        "nutrition_logs",
-        "log_date",
-        "log_date",
-        date,
-    )
+    nutrition = results["nutrition"]
     categories["Nutrition"] = (int(bool(nutrition)), 1)
 
-    supplements = _read(
-        supabase,
-        "supplements",
-        "id",
-        filters=(("active", True),),
-    )
-    supplement_logs = _read(
-        supabase,
-        "supplement_logs",
-        "supplement_id, taken",
-        "log_date",
-        date,
-    )
+    supplements = results["supplements"]
+    supplement_logs = results["supplement_logs"]
     if supplements is not None and not supplements:
         categories["Supplements"] = (1, 1)
     elif supplements:
@@ -221,19 +236,8 @@ def build_daily_categories(supabase, date=None):
             len(supplements),
         )
 
-    products = _read(
-        supabase,
-        "skincare_products",
-        "id",
-        filters=(("active", True),),
-    )
-    skincare_logs = _read(
-        supabase,
-        "skincare_logs",
-        "product_id, completed",
-        "routine_date",
-        date,
-    )
+    products = results["products"]
+    skincare_logs = results["skincare_logs"]
     if products is not None and not products:
         categories["Skincare"] = (1, 1)
     elif products:
@@ -247,13 +251,7 @@ def build_daily_categories(supabase, date=None):
             len(products),
         )
 
-    dental = _read(
-        supabase,
-        "oral_health_logs",
-        "action",
-        "routine_date",
-        date,
-    )
+    dental = results["dental"]
     if dental is not None:
         categories["Dental Health"] = (
             len({row["action"] for row in dental}),
