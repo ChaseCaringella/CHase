@@ -11,6 +11,7 @@ from streamlit.errors import StreamlitSecretNotFoundError
 from supabase import create_client
 
 from energy_scale import ENERGY_BANDS, describe_energy_level
+from gamification import render_daily_score
 from sleep_scoring import calculate_sleep_score, get_sleep_coaching_tip
 
 
@@ -83,6 +84,7 @@ if not st.session_state.get("authenticated", False):
     st.stop()
 
 supabase = get_supabase_client()
+render_daily_score(supabase)
 
 tab_log, tab_energy, tab_dashboard = st.tabs(
     ["Log Sleep", "Energy Check-ins", "Dashboard & Trends"]

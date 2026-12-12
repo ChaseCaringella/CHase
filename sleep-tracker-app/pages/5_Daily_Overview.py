@@ -8,6 +8,7 @@ from postgrest.exceptions import APIError
 from streamlit.errors import StreamlitSecretNotFoundError
 from supabase import create_client
 
+from gamification import render_daily_score
 from wellness_features import calculate_streak, screen_time_sleep_insight
 
 
@@ -47,6 +48,7 @@ def get_supabase_client():
 
 
 supabase = get_supabase_client()
+render_daily_score(supabase)
 display_timezone = ZoneInfo("America/Los_Angeles")
 today = datetime.datetime.now(display_timezone).date()
 

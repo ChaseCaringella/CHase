@@ -78,6 +78,12 @@ Supabase SQL Editor. It starts with Push A, Pull A, Leg A, Push B, Pull B,
 Leg B, and Rest, and lets you change any day. The planner shows logged and
 remaining items for your trackers and goals for each day of the selected week.
 
+The app's daily game shows a habit-completion percentage and Krillion-inspired
+tier in the sidebar. It averages completion across configured tracker
+categories and uses the tier cutoffs Plankton (10), Too Clever (15), Schooler
+(30), Rare (60), Deep Cut (85), and One in a Krillion (100). This is a
+consistency score, not a medical assessment or a measure of health potential.
+
 ## About the sleep score
 
 The score is a transparent diary-based estimate for adults. It uses sleep

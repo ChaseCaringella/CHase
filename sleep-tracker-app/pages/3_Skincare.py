@@ -7,6 +7,8 @@ from postgrest.exceptions import APIError
 from streamlit.errors import StreamlitSecretNotFoundError
 from supabase import create_client
 
+from gamification import render_daily_score
+
 
 ROUTINE_PERIODS = ["Morning", "Evening"]
 PRODUCT_TYPES = [
@@ -64,6 +66,7 @@ def get_supabase_client():
 
 
 supabase = get_supabase_client()
+render_daily_score(supabase)
 
 try:
     products = (

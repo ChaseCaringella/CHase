@@ -8,6 +8,7 @@ from postgrest.exceptions import APIError
 from streamlit.errors import StreamlitSecretNotFoundError
 from supabase import create_client
 
+from gamification import render_daily_score
 from oral_health import (
     ORAL_HEALTH_ACTIONS,
     calculate_oral_health_progress,
@@ -80,6 +81,7 @@ def get_supabase_client():
 
 
 supabase = get_supabase_client()
+render_daily_score(supabase)
 now = datetime.datetime.now(DISPLAY_TIMEZONE)
 today = now.date()
 

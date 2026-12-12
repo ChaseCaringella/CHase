@@ -8,6 +8,7 @@ from postgrest.exceptions import APIError
 from streamlit.errors import StreamlitSecretNotFoundError
 from supabase import create_client
 
+from gamification import render_daily_score
 from planner_features import (
     DEFAULT_WEEKLY_SCHEDULE,
     ORAL_HEALTH_ACTIONS,
@@ -69,6 +70,7 @@ def get_supabase_client():
 
 
 supabase = get_supabase_client()
+render_daily_score(supabase)
 today = datetime.datetime.now(DISPLAY_TIMEZONE).date()
 selected_date = st.date_input("Choose a date in the week", value=today)
 week_dates = get_week_dates(selected_date)

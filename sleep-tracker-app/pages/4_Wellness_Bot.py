@@ -6,6 +6,7 @@ from postgrest.exceptions import APIError
 from streamlit.errors import StreamlitSecretNotFoundError
 from supabase import create_client
 
+from gamification import render_daily_score
 from wellness_chat import SYSTEM_PROMPT, build_wellness_context
 
 
@@ -65,6 +66,10 @@ if not st.checkbox(
 @st.cache_resource
 def get_supabase_client():
     return create_client(supabase_settings["url"], supabase_settings["key"])
+
+
+supabase = get_supabase_client()
+render_daily_score(supabase)
 
 
 def load_recent_wellness_data():

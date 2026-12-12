@@ -8,6 +8,7 @@ from postgrest.exceptions import APIError
 from streamlit.errors import StreamlitSecretNotFoundError
 from supabase import create_client
 
+from gamification import render_daily_score
 from workout_tracker import SPLIT, calculate_set_metrics
 
 
@@ -65,6 +66,7 @@ def get_supabase_client():
 
 
 supabase = get_supabase_client()
+render_daily_score(supabase)
 
 if not st.session_state.get("gym_draft_loaded", False):
     try:

@@ -8,6 +8,7 @@ from postgrest.exceptions import APIError
 from streamlit.errors import StreamlitSecretNotFoundError
 from supabase import create_client
 
+from gamification import render_daily_score
 from nutrition_tracker import parse_mfp_summary
 
 
@@ -52,6 +53,7 @@ def get_supabase_client():
 
 
 supabase = get_supabase_client()
+render_daily_score(supabase)
 today = datetime.datetime.now(DISPLAY_TIMEZONE).date()
 log_date = st.date_input("Date", value=today)
 
