@@ -1,6 +1,11 @@
 import unittest
 
-from gamification import calculate_daily_score, get_tier
+from gamification import (
+    DAILY_PROMPTS,
+    calculate_daily_points,
+    calculate_daily_score,
+    get_tier,
+)
 
 
 class GamificationTests(unittest.TestCase):
@@ -16,6 +21,16 @@ class GamificationTests(unittest.TestCase):
 
     def test_score_is_unavailable_without_configured_categories(self):
         self.assertEqual(calculate_daily_score({}), (None, 0))
+
+    def test_daily_dive_has_seven_checkpoints_and_700_point_maximum(self):
+        self.assertEqual(len(DAILY_PROMPTS), 7)
+        self.assertEqual(
+            calculate_daily_points({prompt: (1, 1) for prompt in DAILY_PROMPTS}),
+            700,
+        )
+
+    def test_partial_checkpoint_awards_proportional_points(self):
+        self.assertEqual(calculate_daily_points({"Supplements": (1, 2)}), 50)
 
     def test_krillion_tier_thresholds(self):
         cases = [

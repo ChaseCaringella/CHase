@@ -12,10 +12,28 @@ TIER_THRESHOLDS = (
     (15, "Too Clever"),
     (10, "Plankton"),
 )
+TIER_ICONS = {
+    "One in a Krillion": "🌟",
+    "Deep Cut": "🏮",
+    "Rare": "🦑",
+    "Schooler": "🐟",
+    "Too Clever": "🤡",
+    "Plankton": "🫧",
+    "Getting started": "🌊",
+}
+DAILY_PROMPTS = (
+    "Sleep",
+    "Workout / Rest",
+    "Steps",
+    "Nutrition",
+    "Supplements",
+    "Skincare",
+    "Dental Health",
+)
 
 
 def calculate_daily_score(categories):
-    """Return equal-weight completion percent and total configured tasks."""
+    """Return equal-weight completion percent and checkpoint count."""
     valid_categories = [
         (int(done), int(total))
         for done, total in categories.values()
@@ -25,6 +43,17 @@ def calculate_daily_score(categories):
         return None, 0
     completion = sum(done / total for done, total in valid_categories)
     return round(completion / len(valid_categories) * 100), len(valid_categories)
+
+
+def calculate_daily_points(categories):
+    """Award up to 100 points for each of the seven daily checkpoints."""
+    return round(
+        sum(
+            100 * int(done) / int(total)
+            for done, total in categories.values()
+            if int(total) > 0
+        )
+    )
 
 
 def get_tier(score):
@@ -38,6 +67,8 @@ def get_tier(score):
 
 
 def _read(supabase, table, columns, date_column=None, date=None, filters=()):
+    from postgrest.exceptions import APIError
+
     query = supabase.table(table).select(columns)
     if date_column and date:
         query = query.eq(date_column, str(date))
@@ -71,11 +102,12 @@ def _sleep_met_goal(row, goal_hours):
 
 def build_daily_categories(supabase, date=None):
     """Build completion ratios only for trackers configured in Supabase."""
-    from postgrest.exceptions import APIError
-
     if date is None:
         date = datetime.datetime.now(DISPLAY_TIMEZONE).date()
-    categories = {}
+    categories = {
+        prompt: ((0, 3) if prompt == "Dental Health" else (0, 1))
+        for prompt in DAILY_PROMPTS
+    }
 
     saved_goals = _read(
         supabase,
@@ -94,27 +126,49 @@ def build_daily_categories(supabase, date=None):
         "log_date",
         date,
     )
-    if sleep is not None:
+    if sleep:
         categories["Sleep"] = (
-            int(bool(sleep) and _sleep_met_goal(sleep[0], goals.get("sleep_hours", 8))),
+            int(_sleep_met_goal(sleep[0], goals.get("sleep_hours", 8))),
             1,
         )
 
     schedule = _read(
         supabase,
         "weekly_workout_schedule",
-        "workout_day",
+        "day_of_week, workout_day",
         filters=(("day_of_week", date.weekday()),),
     )
     workout = _read(
         supabase,
         "gym_logs",
-        "id",
+        "day_type",
         "workout_date",
         date,
     )
-    if schedule and schedule[0]["workout_day"] != "Rest":
-        categories["Workout"] = (int(bool(workout)), 1)
+    if schedule and schedule[0]["workout_day"] == "Rest":
+        categories["Workout / Rest"] = (1, 1)
+    elif schedule and schedule[0]["workout_day"] != "Rest":
+        categories["Workout / Rest"] = (
+            int(any(
+                row["day_type"] == schedule[0]["workout_day"]
+                for row in workout or []
+            )),
+            1,
+        )
+    else:
+        from planner_features import DEFAULT_WEEKLY_SCHEDULE
+
+        planned_workout = DEFAULT_WEEKLY_SCHEDULE[date.weekday()]
+        categories["Workout / Rest"] = (
+            int(
+                planned_workout == "Rest"
+                or any(
+                    row["day_type"] == planned_workout
+                    for row in workout or []
+                )
+            ),
+            1,
+        )
 
     steps = _read(
         supabase,
@@ -123,12 +177,11 @@ def build_daily_categories(supabase, date=None):
         "log_date",
         date,
     )
-    if steps is not None:
-        step_goal = goals.get("steps_per_day", 10000)
-        categories["Steps"] = (
-            int(bool(steps) and int(steps[0]["step_count"]) >= step_goal),
-            1,
-        )
+    step_goal = goals.get("steps_per_day", 10000)
+    categories["Steps"] = (
+        int(bool(steps) and int(steps[0]["step_count"]) >= step_goal),
+        1,
+    )
 
     nutrition = _read(
         supabase,
@@ -137,8 +190,7 @@ def build_daily_categories(supabase, date=None):
         "log_date",
         date,
     )
-    if nutrition is not None:
-        categories["Nutrition"] = (int(bool(nutrition)), 1)
+    categories["Nutrition"] = (int(bool(nutrition)), 1)
 
     supplements = _read(
         supabase,
@@ -153,7 +205,9 @@ def build_daily_categories(supabase, date=None):
         "log_date",
         date,
     )
-    if supplements:
+    if supplements is not None and not supplements:
+        categories["Supplements"] = (1, 1)
+    elif supplements:
         taken_ids = {
             row["supplement_id"]
             for row in supplement_logs or []
@@ -177,7 +231,9 @@ def build_daily_categories(supabase, date=None):
         "routine_date",
         date,
     )
-    if products:
+    if products is not None and not products:
+        categories["Skincare"] = (1, 1)
+    elif products:
         completed_ids = {
             row["product_id"]
             for row in skincare_logs or []
@@ -201,60 +257,6 @@ def build_daily_categories(supabase, date=None):
             3,
         )
 
-    energy_rows = None
-    try:
-        start = datetime.datetime.combine(
-            date, datetime.time.min, DISPLAY_TIMEZONE
-        ).astimezone(datetime.timezone.utc)
-        end = datetime.datetime.combine(
-            date + datetime.timedelta(days=1),
-            datetime.time.min,
-            DISPLAY_TIMEZONE,
-        ).astimezone(datetime.timezone.utc)
-        energy_rows = (
-            supabase.table("energy_checkins")
-            .select("id")
-            .gte("recorded_at", start.isoformat())
-            .lt("recorded_at", end.isoformat())
-            .limit(500)
-            .execute()
-            .data
-        )
-    except APIError as exc:
-        if exc.code not in MISSING_TABLE_CODES:
-            raise
-    if energy_rows is not None:
-        categories["Energy check-in"] = (int(bool(energy_rows)), 1)
-
-    personal_goals = _read(
-        supabase,
-        "personal_goals",
-        "target_date, completed_at",
-    )
-    if personal_goals is not None:
-        due_goals = []
-        for goal in personal_goals:
-            if (
-                not goal["target_date"]
-                or str(goal["target_date"])[:10] != str(date)
-            ):
-                continue
-            completed_at = goal["completed_at"]
-            if completed_at:
-                completed_date = (
-                    datetime.datetime.fromisoformat(
-                        completed_at.replace("Z", "+00:00")
-                    )
-                    .astimezone(DISPLAY_TIMEZONE)
-                    .date()
-                )
-                if completed_date <= date:
-                    due_goals.append(True)
-                    continue
-            due_goals.append(False)
-        if due_goals:
-            categories["Goals"] = (sum(due_goals), len(due_goals))
-
     return categories
 
 
@@ -263,17 +265,26 @@ def render_daily_score(supabase, date=None):
     import streamlit as st
 
     categories = build_daily_categories(supabase, date)
-    score, category_count = calculate_daily_score(categories)
+    points = calculate_daily_points(categories)
+    score = round(points / len(DAILY_PROMPTS))
     with st.sidebar:
         st.divider()
-        st.subheader("🎮 Daily game")
+        st.subheader("🌊 Daily Dive")
         if score is None:
-            st.caption("Log tracker activity to start your daily score.")
+            st.caption("Start a dive by logging a daily tracker.")
             return
-        st.metric("Habit completion", f"{score}%")
-        st.progress(score / 100)
-        st.markdown(f"**Tier: {get_tier(score)}**")
+        st.metric("Dive points", f"{points}/700")
+        st.caption(f"Depth: {points * 10:,} / 7,000 m")
+        st.progress(points / 700)
+        tier = get_tier(score)
+        st.markdown(
+            f"**{TIER_ICONS[tier]} {tier} · {score}%**"
+        )
+        for prompt, (done, total) in categories.items():
+            completion = round(done / total * 100) if total else 0
+            mark = "✅" if completion == 100 else "⬜"
+            st.caption(f"{mark} {prompt} · {completion}%")
         st.caption(
-            f"Based on {category_count} configured tracker categories. "
-            "This is habit consistency, not a health or potential rating."
+            f"Seven daily habit check-ins · 10 m per point. "
+            "This is consistency, not a health or potential rating."
         )
