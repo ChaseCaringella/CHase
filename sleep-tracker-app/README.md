@@ -2,6 +2,8 @@
 
 The app stores sleep logs in Supabase, so they persist when the app restarts.
 Use **Download backup CSV** on the dashboard to save a copy to your computer.
+The home page is a deep-sea expedition hub with the Daily Dive score and quick
+links to every tracker.
 
 ## Set up Supabase
 

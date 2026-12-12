@@ -9,11 +9,16 @@ if APP_DIRECTORY not in sys.path:
     sys.path.insert(0, APP_DIRECTORY)
 
 
+home_page = st.Page(
+    "pages/0_Home.py",
+    title="Home",
+    icon="🌊",
+    default=True,
+)
 sleep_coach_page = st.Page(
     "pages/1_Sleep_Coach.py",
     title="Sleep Coach",
     icon="🌙",
-    default=True,
 )
 gym_tracker_page = st.Page(
     "pages/2_Gym_Tracker.py",
@@ -68,6 +73,7 @@ oral_health_page = st.Page(
 
 page = st.navigation(
     [
+        home_page,
         sleep_coach_page,
         gym_tracker_page,
         skincare_page,
